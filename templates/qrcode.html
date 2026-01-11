@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>推广二维码 - 推广购课系统</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .merge-section {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 2px dashed #e8e8e8;
+        }
+        .merge-section h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        .merge-section .tips {
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+            margin-bottom: 20px;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f5f7ff;
+        }
+        .upload-area.has-image {
+            padding: 10px;
+        }
+        .upload-area input[type="file"] {
+            display: none;
+        }
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        .upload-text {
+            color: #666;
+            font-size: 14px;
+        }
+        .upload-text span {
+            color: #667eea;
+            font-weight: 500;
+        }
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+        }
+        .merge-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%);
+        }
+        .merge-btn:hover {
+            box-shadow: 0 5px 20px rgba(82, 196, 26, 0.4);
+        }
+        .result-section {
+            margin-top: 20px;
+            text-align: center;
+            display: none;
+        }
+        .result-section.show {
+            display: block;
+        }
+        .result-image {
+            max-width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .loading.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="nav-brand">📚 推广购课系统</div>
+            <div class="nav-links">
+                <a href="/qrcode.html" class="active">推广二维码</a>
+                <a href="/customers.html">客户统计</a>
+                <a href="#" id="logoutBtn">退出登录</a>
+            </div>
+        </nav>
+        
+        <div class="card qrcode-card">
+            <div class="user-info">
+                <h2>👋 欢迎，<span id="userPhone">加载中...</span></h2>
+                <p class="scene-info">您的专属推广码：<code id="userScene">-</code></p>
+            </div>
+            
+            <div class="stats-row">
+                <div class="stat-item">
+                    <span class="stat-value" id="directCount">0</span>
+                    <span class="stat-label">已推广人数</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="todayCount">0</span>
+                    <span class="stat-label">今日新增</span>
+                </div>
+            </div>
+            
+            <div class="qrcode-section">
+                <h3>📱 您的专属推广二维码</h3>
+                <p class="tips">分享二维码给好友，好友扫码注册后将永久绑定为您的客户</p>
+                
+                <div class="qrcode-wrapper">
+                    <img id="qrcodeImg" src="/api/qrcode/image" alt="推广二维码" width="200" height="200">
+                </div>
+                
+                <div class="promo-url">
+                    <label>推广链接：</label>
+                    <input type="text" id="promoUrl" readonly>
+                    <button type="button" class="btn btn-small" onclick="copyUrl()">复制</button>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button type="button" class="btn btn-primary" onclick="downloadQRCode()">下载二维码</button>
+                <a href="/customers.html" class="btn btn-secondary">查看客户列表</a>
+            </div>
+            
+            <!-- 图片合成区域 -->
+            <div class="merge-section">
+                <h3>🖼️ 生成朋友圈推广图</h3>
+                <p class="tips">上传图片，自动将二维码合成到右下角，方便发朋友圈</p>
+                
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageInput').click()">
+                    <input type="file" id="imageInput" accept="image/*" onchange="handleImageSelect(event)">
+                    <div id="uploadPlaceholder">
+                        <div class="upload-icon">📷</div>
+                        <div class="upload-text">点击上传图片，或将图片拖拽到此处<br><span>支持 JPG、PNG 格式</span></div>
+                    </div>
+                    <img id="previewImage" class="preview-image" style="display: none;">
+                </div>
+                
+                <button type="button" class="btn merge-btn" id="mergeBtn" onclick="mergeImage()" disabled>
+                    ✨ 生成推广图（二维码在右下角）
+                </button>
+                
+                <div class="loading" id="loading">
+                    ⏳ 正在生成中，请稍候...
+                </div>
+                
+                <div class="result-section" id="resultSection">
+                    <h4 style="margin-bottom: 15px; color: #52c41a;">✅ 生成成功！长按图片保存</h4>
+                    <img id="resultImage" class="result-image">
+                    <br>
+                    <button type="button" class="btn btn-primary" onclick="downloadResult()">下载推广图</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let selectedFile = null;
+        
+        // 检查登录状态并加载数据
+        async function init() {
+            try {
+                const userRes = await fetch('/api/user/info');
+                const userData = await userRes.json();
+                
+                if (!userData.success) {
+                    alert('请先登录');
+                    window.location.href = '/login.html';
+                    return;
+                }
+                
+                const user = userData.user;
+                document.getElementById('userPhone').textContent = user.phone.substring(0, 3) + '****' + user.phone.substring(7);
+                document.getElementById('userScene').textContent = user.scene;
+                
+                const qrRes = await fetch('/api/user/qrcode');
+                const qrData = await qrRes.json();
+                
+                if (qrData.success) {
+                    document.getElementById('promoUrl').value = qrData.data.promo_url;
+                    document.getElementById('qrcodeImg').src = '/api/qrcode/image?' + Date.now();
+                }
+                
+                const statsRes = await fetch('/api/stats/overview');
+                const statsData = await statsRes.json();
+                
+                if (statsData.success) {
+                    document.getElementById('directCount').textContent = statsData.data.direct_count;
+                    document.getElementById('todayCount').textContent = statsData.data.today_count;
+                }
+                
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                alert('加载失败，请重试');
+            }
+        }
+        
+        // 处理图片选择
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            
+            selectedFile = file;
+            
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('previewImage');
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                document.getElementById('uploadPlaceholder').style.display = 'none';
+                document.getElementById('uploadArea').classList.add('has-image');
+                document.getElementById('mergeBtn').disabled = false;
+                document.getElementById('resultSection').classList.remove('show');
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // 合成图片
+        async function mergeImage() {
+            if (!selectedFile) {
+                alert('请先选择图片');
+                return;
+            }
+            
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('mergeBtn').disabled = true;
+            document.getElementById('resultSection').classList.remove('show');
+            
+            try {
+                const formData = new FormData();
+                formData.append('image', selectedFile);
+                
+                const response = await fetch('/api/qrcode/merge', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    
+                    document.getElementById('resultImage').src = url;
+                    document.getElementById('resultSection').classList.add('show');
+                } else {
+                    const result = await response.json();
+                    alert(result.message || '合成失败');
+                }
+                
+            } catch (error) {
+                console.error('合成失败:', error);
+                alert('合成失败，请重试');
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('mergeBtn').disabled = false;
+            }
+        }
+        
+        // 下载合成结果
+        function downloadResult() {
+            const img = document.getElementById('resultImage');
+            const link = document.createElement('a');
+            link.download = '朋友圈推广图.jpg';
+            link.href = img.src;
+            link.click();
+        }
+        
+        // 复制链接
+        function copyUrl() {
+            const input = document.getElementById('promoUrl');
+            input.select();
+            document.execCommand('copy');
+            alert('推广链接已复制到剪贴板！');
+        }
+        
+        // 下载二维码
+        function downloadQRCode() {
+            const link = document.createElement('a');
+            link.download = '推广二维码.png';
+            link.href = '/api/qrcode/image';
+            link.click();
+        }
+        
+        // 拖拽上传
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#667eea';
+            uploadArea.style.background = '#f5f7ff';
+        });
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#ddd';
+            uploadArea.style.background = '#fafafa';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#ddd';
+            uploadArea.style.background = '#fafafa';
+            
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                document.getElementById('imageInput').files = e.dataTransfer.files;
+                handleImageSelect({ target: { files: [file] } });
+            }
+        });
+        
+        // 退出登录
+        document.getElementById('logoutBtn').addEventListener('click', async function(e) {
+            e.preventDefault();
+            if (!confirm('确定要退出登录吗？')) return;
+            
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = '/login.html';
+            } catch (error) {
+                alert('退出失败，请重试');
+            }
+        });
+        
+        init();
+    </script>
+</body>
+</html>

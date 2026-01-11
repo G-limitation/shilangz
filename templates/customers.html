@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户统计 - 推广购课系统</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: #f5f5f5;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+            color: #666;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .promoter-card {
+            background: #f9f9ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .promoter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .promoter-phone {
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+        }
+        .promoter-count {
+            background: #667eea;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .customer-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #fff;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        .customer-item .phone {
+            color: #333;
+            font-family: monospace;
+        }
+        .customer-item .time {
+            color: #888;
+            font-size: 12px;
+        }
+        .all-stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .all-stat-item {
+            flex: 1;
+            background: linear-gradient(135deg, #f6f8ff 0%, #f0f4ff 100%);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .all-stat-item .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .all-stat-item .label {
+            font-size: 13px;
+            color: #888;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="nav-brand">📚 推广购课系统</div>
+            <div class="nav-links">
+                <a href="/qrcode.html">推广二维码</a>
+                <a href="/customers.html" class="active">客户统计</a>
+                <a href="#" id="logoutBtn">退出登录</a>
+            </div>
+        </nav>
+        
+        <div class="card customers-card">
+            <div class="page-header">
+                <h2>📊 客户统计</h2>
+                <p class="subtitle">查看推广数据</p>
+            </div>
+            
+            <!-- Tab 切换 -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('my')">我的客户</button>
+                <button class="tab-btn" onclick="switchTab('all')">全部推广关系</button>
+            </div>
+            
+            <!-- 我的客户 -->
+            <div id="myTab" class="tab-content active">
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <span class="stat-value" id="totalCount">0</span>
+                        <span class="stat-label">客户总数</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="todayCount">0</span>
+                        <span class="stat-label">今日新增</span>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>客户手机号</th>
+                                <th>注册时间</th>
+                                <th>推广人数</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customerList">
+                            <tr>
+                                <td colspan="4" class="empty-row">加载中...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="table-footer">
+                    <p id="tableInfo">共 0 条记录</p>
+                </div>
+            </div>
+            
+            <!-- 全部推广关系 -->
+            <div id="allTab" class="tab-content">
+                <div class="all-stats">
+                    <div class="all-stat-item">
+                        <div class="value" id="allPromoterCount">0</div>
+                        <div class="label">分享者总数</div>
+                    </div>
+                    <div class="all-stat-item">
+                        <div class="value" id="allCustomerCount">0</div>
+                        <div class="label">被推广用户总数</div>
+                    </div>
+                </div>
+                
+                <div id="promoterList">
+                    <p class="empty-row">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 检查登录状态并加载数据
+        async function init() {
+            try {
+                // 获取用户信息
+                const userRes = await fetch('/api/user/info');
+                const userData = await userRes.json();
+                
+                if (!userData.success) {
+                    alert('请先登录');
+                    window.location.href = '/login.html';
+                    return;
+                }
+                
+                // 获取统计数据
+                const statsRes = await fetch('/api/stats/overview');
+                const statsData = await statsRes.json();
+                
+                if (statsData.success) {
+                    document.getElementById('todayCount').textContent = statsData.data.today_count;
+                }
+                
+                // 获取我的客户列表
+                const customersRes = await fetch('/api/user/customers');
+                const customersData = await customersRes.json();
+                
+                if (customersData.success) {
+                    renderCustomerList(customersData.data);
+                }
+                
+                // 获取全部推广关系
+                loadAllPromoters();
+                
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                document.getElementById('customerList').innerHTML = 
+                    '<tr><td colspan="4" class="empty-row error">加载失败，请刷新重试</td></tr>';
+            }
+        }
+        
+        // 加载全部推广关系
+        async function loadAllPromoters() {
+            try {
+                const res = await fetch('/api/all/promoters');
+                const data = await res.json();
+                
+                if (data.success) {
+                    renderAllPromoters(data.data);
+                }
+            } catch (error) {
+                console.error('加载全部推广关系失败:', error);
+                document.getElementById('promoterList').innerHTML = 
+                    '<p class="empty-row error">加载失败，请刷新重试</p>';
+            }
+        }
+        
+        // 渲染全部推广关系
+        function renderAllPromoters(data) {
+            const promoters = data.promoters;
+            document.getElementById('allPromoterCount').textContent = data.total_promoters;
+            
+            // 计算被推广用户总数
+            let totalCustomers = 0;
+            promoters.forEach(p => totalCustomers += p.referral_count);
+            document.getElementById('allCustomerCount').textContent = totalCustomers;
+            
+            const container = document.getElementById('promoterList');
+            
+            if (promoters.length === 0) {
+                container.innerHTML = '<p class="empty-row">暂无推广数据</p>';
+                return;
+            }
+            
+            let html = '';
+            promoters.forEach(promoter => {
+                html += `
+                    <div class="promoter-card">
+                        <div class="promoter-header">
+                            <span class="promoter-phone">👤 ${promoter.promoter_phone}</span>
+                            <span class="promoter-count">推广 ${promoter.referral_count} 人</span>
+                        </div>
+                        <div class="customer-list">
+                `;
+                
+                promoter.customers.forEach(customer => {
+                    html += `
+                        <div class="customer-item">
+                            <span class="phone">${customer.phone}</span>
+                            <span class="time">${formatDate(customer.created_at)}</span>
+                        </div>
+                    `;
+                });
+                
+                html += '</div></div>';
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 切换 Tab
+        function switchTab(tab) {
+            // 切换按钮状态
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // 切换内容显示
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            if (tab === 'my') {
+                document.getElementById('myTab').classList.add('active');
+            } else {
+                document.getElementById('allTab').classList.add('active');
+            }
+        }
+        
+        // 渲染我的客户列表
+        function renderCustomerList(data) {
+            const tbody = document.getElementById('customerList');
+            const customers = data.customers;
+            
+            document.getElementById('totalCount').textContent = data.total;
+            document.getElementById('tableInfo').textContent = `共 ${data.total} 条记录`;
+            
+            if (customers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-row">暂无推广客户，快去分享您的二维码吧！</td></tr>';
+                return;
+            }
+            
+            let html = '';
+            customers.forEach((customer, index) => {
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>
+                            <span class="phone-display">${customer.phone}</span>
+                            <button class="btn-link" onclick="togglePhone(this, '${customer.phone_full}', '${customer.phone}')">显示</button>
+                        </td>
+                        <td>${formatDate(customer.created_at)}</td>
+                        <td>
+                            <span class="badge ${customer.referral_count > 0 ? 'badge-success' : 'badge-default'}">
+                                ${customer.referral_count} 人
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+        
+        // 格式化日期
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}`;
+        }
+        
+        // 切换显示手机号
+        function togglePhone(btn, fullPhone, maskedPhone) {
+            const span = btn.previousElementSibling;
+            if (btn.textContent === '显示') {
+                span.textContent = fullPhone;
+                btn.textContent = '隐藏';
+            } else {
+                span.textContent = maskedPhone;
+                btn.textContent = '显示';
+            }
+        }
+        
+        // 退出登录
+        document.getElementById('logoutBtn').addEventListener('click', async function(e) {
+            e.preventDefault();
+            
+            if (!confirm('确定要退出登录吗？')) {
+                return;
+            }
+            
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = '/login.html';
+            } catch (error) {
+                alert('退出失败，请重试');
+            }
+        });
+        
+        // 页面加载时初始化
+        init();
+    </script>
+</body>
+</html>

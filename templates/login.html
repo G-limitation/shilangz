@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户登录 - 推广购课系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="logo">
+                <h1>📚 推广购课系统</h1>
+                <p class="subtitle">学习成长，分享收获</p>
+            </div>
+            
+            <form id="loginForm" class="form">
+                <h2>用户登录</h2>
+                
+                <div class="form-group">
+                    <label for="phone">手机号</label>
+                    <input type="tel" id="phone" name="phone" 
+                           placeholder="请输入11位手机号" 
+                           maxlength="11" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" 
+                           placeholder="请输入密码" 
+                           minlength="6" required>
+                </div>
+                
+                <div id="message" class="message"></div>
+                
+                <button type="submit" class="btn btn-primary">登 录</button>
+                
+                <div class="form-footer">
+                    <p>还没有账号？<a href="register.html">立即注册</a></p>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const phone = document.getElementById('phone').value.trim();
+            const password = document.getElementById('password').value;
+            const messageEl = document.getElementById('message');
+            
+            // 验证
+            if (!/^1\d{10}$/.test(phone)) {
+                messageEl.className = 'message error';
+                messageEl.textContent = '请输入正确的11位手机号';
+                return;
+            }
+            
+            if (password.length < 6) {
+                messageEl.className = 'message error';
+                messageEl.textContent = '密码至少6位';
+                return;
+            }
+            
+            // 发送登录请求
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ phone, password })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    messageEl.className = 'message success';
+                    messageEl.textContent = result.message;
+                    
+                    // 登录成功，跳转到二维码页面
+                    setTimeout(() => {
+                        window.location.href = 'qrcode.html';
+                    }, 1000);
+                } else {
+                    messageEl.className = 'message error';
+                    messageEl.textContent = result.message;
+                }
+            } catch (error) {
+                messageEl.className = 'message error';
+                messageEl.textContent = '网络错误，请重试';
+            }
+        });
+    </script>
+</body>
+</html>
